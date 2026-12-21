@@ -1,0 +1,13 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", pad=0.18, nodesep=0.24, ranksep=0.5, fontname="DejaVu Sans", fontsize=14]
+ node [fontname="DejaVu Sans", fontsize=13, shape=ellipse, style=filled, fillcolor="#E7F1EA", color="#346B53"]
+ edge [color="#597468", arrowhead=none]
+ user [label="Local user\n(student / evaluator)", shape=box, fillcolor=white]
+ subgraph cluster_app { label="GreenCompute (local prototype)"; color="#346B53"; style=rounded;
+  profiles [label="Select day or\nrequest forecast"]; tasks [label="Manage task definitions"]; compare [label="Compare scheduling\nmethods"]; timeline [label="Inspect timeline\nand metrics"]; experiments [label="Run / export\nhistorical experiments"];
+  {rank=same; profiles; tasks; compare; timeline; experiments}
+ }
+ source [label="NESO\nAPI", shape=box, fillcolor=white]
+ user -> {profiles tasks compare timeline experiments}
+ profiles -> source [style=dashed,label=" forecast only",fontname="DejaVu Sans",fontsize=10]
+}

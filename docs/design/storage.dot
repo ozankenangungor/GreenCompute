@@ -1,0 +1,10 @@
+digraph G {
+ graph [rankdir=TB,bgcolor=white,pad=0.15,fontname="DejaVu Sans",nodesep=0.35,ranksep=0.48]
+ node [shape=record,style=filled,fillcolor="#EDF4EF",color="#346B53",fontname="DejaVu Sans",fontsize=13]
+ edge [color="#47695A",fontname="DejaVu Sans",fontsize=11]
+ db [label="{SQLite: tasks|PK id INTEGER AUTOINCREMENT\lname TEXT NOT NULL\lduration_slots INTEGER [1..48]\ldeadline_slot INTEGER [duration..48]\lpower_w INTEGER [1..5000]\l}"]
+ domain [label="{Rust Task|id (string)\lname\lduration_slots; deadline_slot; power_w\l}"]
+ runtime [label="{Not persisted|Profile (bundled or fetched)\lComparison, Plan, Placement, Metrics\lExperiment trial output (JSON export)\l}"]
+ db -> domain [label="read / write",dir=both]
+ domain -> runtime [label="planning input"]
+}

@@ -1,0 +1,18 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="white",pad=0.15,nodesep=0.23,ranksep=0.55,fontname="DejaVu Sans"]
+ node [shape=record,style=filled,fillcolor="#EDF4EF",color="#346B53",fontname="DejaVu Sans",fontsize=12,margin=0.08]
+ edge [color="#47695A",fontname="DejaVu Sans",fontsize=11,arrowsize=0.6]
+ task [label="{Task|id; name\lduration_slots; deadline_slot\lpower_w\l}"]
+ profile [label="{Profile|label; start_utc; kind; source\lintensities[48]; retrieved_at\l}"]
+ comparison [label="{Comparison|plans[3]\lreduction_vs_edf_pct?\l}"]
+ plan [label="{Plan|algorithm: Algorithm\lplacements[]; metrics\l}"]
+ placement [label="{Placement|task_id; start_slot; end_slot\lcarbon_units; on_time\l}"]
+ metrics [label="{Metrics|emissions_g; energy_kwh\lmean_wait_minutes; deadline_misses\lon_time_pct; planning_us\l}"]
+ {rank=same;task;profile}
+ task -> comparison [label="input",style=dashed]
+ profile -> comparison [label="input",style=dashed]
+ comparison -> plan [label="3 plans"]
+ plan -> placement [label="0..48"]
+ plan -> metrics [label="1"]
+ placement -> task [label="task_id",style=dashed,constraint=false]
+}

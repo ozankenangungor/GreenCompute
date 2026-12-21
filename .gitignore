@@ -1,0 +1,19 @@
+# Build outputs and dependencies
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
+
+# Local databases and settings
+/data/*.db*
+/data/*.sqlite*
+.env
+.env.*
+!.env.example
+
+# Python and editor files
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.idea/
+.vscode/

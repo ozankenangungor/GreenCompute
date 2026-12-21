@@ -1,0 +1,69 @@
+# GreenCompute
+
+GreenCompute is our Software Engineering graduation project at Ankara Science University (SENG 491, Team 47). It explores how flexible computing jobs can be scheduled during lower-carbon periods without missing their deadlines.
+
+## What it does
+
+- Loads historical electricity carbon intensity profiles and supports requesting a future profile from the NESO API.
+- Compares FIFO, earliest-deadline-first (EDF), and a carbon-aware scheduling heuristic.
+- Visualizes task timelines, estimated CO₂ emissions, energy consumption and waiting times.
+- Runs reproducible experiments on historical data.
+
+The prototype simulates a single worker over a 24-hour horizon with 30-minute time slots. It estimates electricity-related emissions rather than controlling physical servers or measuring actual carbon savings.
+
+## Getting started
+
+Requirements: stable Rust, Node.js 24 (LTS), npm and Python 3 for the independent experiment verification.
+
+From the repository root:
+
+```bash
+cd frontend
+npm ci
+npm run build
+cd ../backend
+cargo run --locked --bin greencompute
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Select a historical profile, load the example tasks and run a comparison. Historical mode works offline after the dependencies are installed.
+
+## Project structure
+
+| Directory | Contents |
+| --- | --- |
+| `backend/` | Rust scheduling algorithms, Axum API and SQLite integration |
+| `frontend/` | React and TypeScript interface |
+| `data/` | Historical carbon intensity data and source attribution |
+| `experiments/` | Archived benchmark results and latency observations |
+| `tests/` | Independent verification and smoke tests |
+| `docs/` | SRS, architecture diagrams, project plan and validation record |
+
+## Tests and experiments
+
+From the repository root:
+
+```bash
+(cd backend && cargo test --locked --all-targets)
+(cd frontend && npm ci && npm test && npm run build)
+python3 tests/verify_benchmark.py
+```
+
+To regenerate the benchmark:
+
+```bash
+(cd backend && cargo run --locked --bin benchmark > ../experiments/results.json)
+python3 tests/verify_benchmark.py
+```
+
+The archived experiment covers 30 historical days, three utilization levels and three workload seeds (270 scenarios and 810 algorithm runs). For reproducibility details, see [data/README.md](data/README.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
+
+## Team 47
+
+- Ozan Kenan Güngör — Backend and scheduling
+- İrem Akay — Frontend and interface
+- Ratib Ayman Ratib Mosleh — Carbon data and evaluation
+- Doruk Efe Tanrıverdi — Requirements and quality assurance
+
+Advisor: Dr. Mesut Ünlü.
+
+The repository contains the GP1 prototype and [SRS](docs/GreenCompute_SENG491_Team47_SRS.pdf) for advisor review. The project plan and next-phase work are in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
