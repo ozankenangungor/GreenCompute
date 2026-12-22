@@ -58,7 +58,7 @@ Academic usage: https://help.electricitymaps.com/en/articles/13168512-academic-d
 - Existing 810 historical trials, 2,214 forecast-policy runs and summaries independently reproduced/verified.
 - Original, AI and regional browser smoke flows passed, including mobile width and explicit unconfigured-Türkiye state.
 - Disposable, clearly synthetic native-hourly pipeline fixture passed training, scheduling and independent audit. No synthetic data or findings were retained in the project.
-- Live Türkiye history/forecast access, true model metrics and country-specific scheduling findings remain unverified; require approved credentials and completion of the documented acceptance steps.
+- Authenticated Türkiye history/forecast access, country-specific model evaluation and scheduling replay were subsequently verified on 22 December; see the aggregate results below. Reproduction requires approved credentials and local archives.
 
 ## Verified regional results (22 December 2026)
 

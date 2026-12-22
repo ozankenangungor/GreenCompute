@@ -2,7 +2,7 @@
 
 Team 47 · SENG 491 · Ankara Science University · Dr. Mesut Ünlü · 22 December 2026
 
-This extends the original SRS and validation prototype for advisor review. The existing SRS and November historical replay are unchanged. It is an offline, retrospective experiment, not GP2 production deployment, live model inference or physical workload control.
+This describes the public GB forecasting experiment now incorporated into [SRS Version 3](GreenCompute_SENG491_Team47_SRS.pdf). The original November historical replay remains a separate baseline. For the independently trained Türkiye model and regional validation, see [REGIONAL_DATA_GP1.md](REGIONAL_DATA_GP1.md). It is an offline, retrospective experiment, not GP2 production deployment, live model inference or physical workload control.
 
 ## Design
 
@@ -79,4 +79,4 @@ Archived evidence: experiments/forecast/forecast_results.json and scheduling_res
 - NESO, Carbon Intensity API and methodology: https://carbonintensity.org.uk/ and https://api.carbonintensity.org.uk/ (CC BY 4.0).
 - Scikit-learn, HistGradientBoostingRegressor: https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html
 - Scikit-learn, Lagged features for time series forecasting: https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html
-- Original GreenCompute SRS, especially Sections 1, 4–6, 9–11, and its literature references.
+- [GreenCompute SRS Version 3](GreenCompute_SENG491_Team47_SRS.pdf), especially Sections 1, 4–6, 9–11, and its literature references.
