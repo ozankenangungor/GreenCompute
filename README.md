@@ -4,7 +4,8 @@ GreenCompute is our Software Engineering graduation project at Ankara Science Un
 
 ## What it does
 
-- Loads historical electricity carbon intensity profiles and supports requesting a future profile from the NESO API.
+- Loads public Great Britain profiles from NESO and optionally authenticated Türkiye profiles from Electricity Maps.
+- Compares archived day-ahead machine learning predictions with daily and weekly persistence in each region.
 - Compares FIFO, earliest-deadline-first (EDF), and a carbon-aware scheduling heuristic.
 - Visualizes task timelines, estimated CO₂ emissions, energy consumption and waiting times.
 - Runs reproducible experiments on historical data.
@@ -55,7 +56,7 @@ To regenerate the benchmark:
 python3 tests/verify_benchmark.py
 ```
 
-The archived experiment covers 30 historical days, three utilization levels and three workload seeds (270 scenarios and 810 algorithm runs). For reproducibility details, see [data/README.md](data/README.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
+The original public GB experiment covers 30 historical days (270 scenarios and 810 algorithm runs). The forecast replay evaluates 369 scenarios and 2,214 policy runs per region. See [regional setup and evidence](docs/REGIONAL_DATA_GP1.md) for the authenticated Türkiye workflow and aggregate results. Licensed data and keys stay local. For reproducibility details, see [data/README.md](data/README.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Team 47
 
@@ -66,7 +67,7 @@ The archived experiment covers 30 historical days, three utilization levels and 
 
 Advisor: Dr. Mesut Ünlü.
 
-The repository contains the GP1 prototype and [SRS](docs/GreenCompute_SENG491_Team47_SRS.pdf) for advisor review. The project plan and next-phase work are in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
+The repository contains the GP1 prototype, the [original SRS](docs/GreenCompute_SENG491_Team47_SRS.pdf), and regional design and validation notes. The project plan and next-phase work are in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 ## AI forecasting extension (GP1)
 

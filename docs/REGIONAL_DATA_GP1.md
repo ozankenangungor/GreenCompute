@@ -1,6 +1,6 @@
 # Regional carbon data extension (GP1)
 
-The bundled NESO Great Britain study remains the validated, offline GP1 baseline. This extension adds a second provider, Electricity Maps Türkiye (`TR`), but does **not** claim Türkiye measurements, model accuracy or carbon savings until academic access is activated, data are downloaded and the local experiment is independently audited.
+The bundled NESO Great Britain study remains the validated, offline GP1 baseline. This extension adds a second provider, Electricity Maps Türkiye (`TR`), with authenticated local evidence verified on 22 December 2026. The public GB baseline remains independently reproducible without a key.
 
 ## Provider selection and measurement basis
 
@@ -11,7 +11,7 @@ The bundled NESO Great Britain study remains the validated, offline GP1 baseline
 
 ## Activate access
 
-Register at https://www.electricitymaps.com/free using a university email and activate an approved academic license. Confirm Türkiye and the historical/forecast endpoints in https://app.electricitymaps.com/coverage. The terms prohibit redistribution of datasets and API tokens. Keep the backend bound to loopback and do not share raw data or derived data arrays outside the approved license.
+Go to https://app.electricitymaps.com/ and activate an academic license using a verified university email under Settings → Access. The academic activation screen is https://app.electricitymaps.com/settings/access?license=academic. Confirm Türkiye and the historical/forecast endpoints in https://app.electricitymaps.com/coverage. The terms prohibit redistribution of datasets and API tokens. Keep the backend bound to loopback and do not share raw data or derived data arrays outside the approved license.
 
 Set the API key only locally (Bash; no key in shell history):
 
@@ -26,7 +26,7 @@ The frontend never receives the token. It only displays whether the server has a
 
 After starting the authenticated local backend, run `python3 tests/turkey_live_smoke.py` from the repository root. Use `--date YYYY-MM-DD` for an available completed UTC day; `--require-forecast` makes external forecasting a strict acceptance gate. The test logs status only, not licensed hourly values.
 
-## Reproducible Türkiye experiment (optional until data access is verified)
+## Reproducible Türkiye experiment (requires approved local access)
 
 Run in the repository root, with the API key exported. Python 3.12 and pinned requirements.
 
@@ -45,7 +45,7 @@ The Türkiye forecast is a separate hourly histogram-gradient-boosted regression
 
 ## Acceptance and test strategy
 
-CI tests the parser with explicitly synthetic examples, invalid zone, units, resolution, absent/duplicate/misaligned values, forecast boundary, native hourly model feature isolation, and pair-preserving expansion. The offline GB reproduction remains the release baseline. Live Türkiye provider access and complete local experiment remain an acceptance gate; they cannot be inferred from parser tests.
+CI tests the parser with explicitly synthetic examples, invalid zone, units, resolution, absent/duplicate/misaligned values, forecast boundary, native hourly model feature isolation, and pair-preserving expansion. The offline GB reproduction remains the release baseline. The authenticated historical and forecast profiles, comparisons and private ML archive endpoint passed on 22 December. Other accounts still require their own academic access; CI deliberately uses no secret or licensed dataset.
 
 API reference: https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/range ; https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/forecasts/latest ; https://app.electricitymaps.com/docs/quickstart/authorization .
 
@@ -59,3 +59,35 @@ Academic usage: https://help.electricitymaps.com/en/articles/13168512-academic-d
 - Original, AI and regional browser smoke flows passed, including mobile width and explicit unconfigured-Türkiye state.
 - Disposable, clearly synthetic native-hourly pipeline fixture passed training, scheduling and independent audit. No synthetic data or findings were retained in the project.
 - Live Türkiye history/forecast access, true model metrics and country-specific scheduling findings remain unverified; require approved credentials and completion of the documented acceptance steps.
+
+## Verified regional results (22 December 2026)
+
+Source: Electricity Maps Türkiye (TR), direct consumption-based, hourly gCO₂eq/kWh. The private archive contains 8,280 complete hourly observations (1 Jan–11 Dec 2026 UTC; 50 hashed chunks). Held-out test: 1 Nov–11 Dec (984 hourly predictions). Initial training: 6,360 labels; final refit: 7,104 labels. The local deterministic refit reproduced all 1,728 validation/test hourly predictions.
+
+| Method | Validation MAE | Test MAE | Test RMSE |
+| --- | ---: | ---: | ---: |
+| Daily persistence | 24.03 | 31.54 | 41.35 |
+| Weekly persistence | 62.99 | 33.24 | 42.70 |
+| Gradient boosting | 21.22 | 20.71 | 27.49 |
+
+MAE/RMSE are in gCO₂eq/kWh. ML test MAE is 34.3% lower than daily persistence. In contrast, GB daily persistence had lower full-day test MAE than GB ML.
+
+| Policy | Estimated gCO₂eq | Reduction vs EDF | Mean wait (min) | Missed deadlines |
+| --- | ---: | ---: | ---: | ---: |
+| FIFO | 212031.34 | 0.10% | 323.43 | 328 |
+| EDF | 212250.30 | 0.00% | 335.22 | 0 |
+| CA daily | 210677.49 | 0.74% | 543.15 | 0 |
+| CA weekly | 210638.60 | 0.76% | 541.96 | 0 |
+| CA ML | 209857.81 | 1.13% | 578.16 | 0 |
+| CA hindsight | 205936.74 | 2.97% | 546.26 | 0 |
+
+369 scenarios per policy; 2,214 independent placements/scores and 72 summaries verified. Each policy uses 720.0625 kWh modeled active energy. CA ML improved 237 scenarios, tied 11 and worsened 121. Mean waiting time increased. This is retrospective simulated estimated emissions, not measured abatement. Hindsight is a comparator and not a deployable forecast. Do not compare absolute GB CO₂ and TR CO₂eq totals.
+
+Run the optional additional checks against an authenticated loopback backend and a collected private archive:
+
+```bash
+.venv/bin/python tests/reproduce_turkey_model.py
+python3 tests/region_live_smoke.py --archive
+```
+
+The 31 Rust, 10 frontend and 12 Python tests, original 810-run replay, GB 2,214-run forecast replay and TR 2,214-run replay passed locally. Only aggregates appear here. The private source observations, prediction arrays, and credentials are not distributed.
