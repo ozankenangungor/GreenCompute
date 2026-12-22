@@ -1,0 +1,108 @@
+{
+  "source": "NESO Carbon Intensity API, Great Britain national",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "unit": "gCO2/kWh",
+  "description": "Archived actual estimates; forecast fields are retained but never used as model inputs.",
+  "snapshot_fetched_utc": "2026-12-22T17:38:41.703523+00:00",
+  "start_utc": "2026-01-01T00:00Z",
+  "end_exclusive_utc": "2026-12-12T00:00Z",
+  "chunks": [
+    {
+      "file": "20260101-20260131.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-01-01T00:30Z/2026-01-31T00:00Z",
+      "start_utc": "2026-01-01T00:00Z",
+      "end_exclusive_utc": "2026-01-31T00:00Z",
+      "records": 1440,
+      "raw_sha256": "bfbcb9ff9aadbeab49e2e8f16b0c1ba82479acd81c64995daf66953afea8f42b"
+    },
+    {
+      "file": "20260131-20260302.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-01-31T00:30Z/2026-03-02T00:00Z",
+      "start_utc": "2026-01-31T00:00Z",
+      "end_exclusive_utc": "2026-03-02T00:00Z",
+      "records": 1440,
+      "raw_sha256": "e3b117751d6bd28909deeaa85b72bbd3f5c849a431e2e91f9971ec5d0405ac54"
+    },
+    {
+      "file": "20260302-20260401.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-03-02T00:30Z/2026-04-01T00:00Z",
+      "start_utc": "2026-03-02T00:00Z",
+      "end_exclusive_utc": "2026-04-01T00:00Z",
+      "records": 1440,
+      "raw_sha256": "a87a2827b49a5d64c1265514ba6147c3388d8bb43c6443619b3755192ba38c13"
+    },
+    {
+      "file": "20260401-20260501.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-04-01T00:30Z/2026-05-01T00:00Z",
+      "start_utc": "2026-04-01T00:00Z",
+      "end_exclusive_utc": "2026-05-01T00:00Z",
+      "records": 1440,
+      "raw_sha256": "c1b3e9f2fc37605f641e9361e01adb563d6faae7805d64b8bc741b593be08ce9"
+    },
+    {
+      "file": "20260501-20260531.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-05-01T00:30Z/2026-05-31T00:00Z",
+      "start_utc": "2026-05-01T00:00Z",
+      "end_exclusive_utc": "2026-05-31T00:00Z",
+      "records": 1440,
+      "raw_sha256": "00411e76a5c37db07a45a80b3c7959ab7e057ebf27f38264cb53fb8eca3488cb"
+    },
+    {
+      "file": "20260531-20260630.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-05-31T00:30Z/2026-06-30T00:00Z",
+      "start_utc": "2026-05-31T00:00Z",
+      "end_exclusive_utc": "2026-06-30T00:00Z",
+      "records": 1440,
+      "raw_sha256": "05dcc2aa43f26d71de62805095ad5f32215baa06e4aa52c5dfbd81d114e7edf5"
+    },
+    {
+      "file": "20260630-20260730.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-06-30T00:30Z/2026-07-30T00:00Z",
+      "start_utc": "2026-06-30T00:00Z",
+      "end_exclusive_utc": "2026-07-30T00:00Z",
+      "records": 1440,
+      "raw_sha256": "a2a0455b3561a57409f950fd2b6dc27cd2e6a2260e2592d59c883d0cce9a24e0"
+    },
+    {
+      "file": "20260730-20260829.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-07-30T00:30Z/2026-08-29T00:00Z",
+      "start_utc": "2026-07-30T00:00Z",
+      "end_exclusive_utc": "2026-08-29T00:00Z",
+      "records": 1440,
+      "raw_sha256": "0431938233df9a1787b03bfc1d2922958afb9bdb8564997ace7824063688076d"
+    },
+    {
+      "file": "20260829-20260928.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-08-29T00:30Z/2026-09-28T00:00Z",
+      "start_utc": "2026-08-29T00:00Z",
+      "end_exclusive_utc": "2026-09-28T00:00Z",
+      "records": 1440,
+      "raw_sha256": "1d9d58cf03c2d0630678efac11938192be9eb30bfa6bdad6d847f4a34865a008"
+    },
+    {
+      "file": "20260928-20261028.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-09-28T00:30Z/2026-10-28T00:00Z",
+      "start_utc": "2026-09-28T00:00Z",
+      "end_exclusive_utc": "2026-10-28T00:00Z",
+      "records": 1440,
+      "raw_sha256": "b5fbc513a6f51b9bb77136828e7a17e43780d0a2338982c874e5bbaef0a1daa7"
+    },
+    {
+      "file": "20261028-20261127.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-10-28T00:30Z/2026-11-27T00:00Z",
+      "start_utc": "2026-10-28T00:00Z",
+      "end_exclusive_utc": "2026-11-27T00:00Z",
+      "records": 1440,
+      "raw_sha256": "a00e030a8c01c1043f0218baab9f6aba581ea062120ac9b3224ee660ea07551e"
+    },
+    {
+      "file": "20261127-20261212.json.gz",
+      "url": "https://api.carbonintensity.org.uk/intensity/2026-11-27T00:30Z/2026-12-12T00:00Z",
+      "start_utc": "2026-11-27T00:00Z",
+      "end_exclusive_utc": "2026-12-12T00:00Z",
+      "records": 720,
+      "raw_sha256": "9a0e54772432aeb2b28a62f0485d5828f70c67c510ffe9427c3770a3746676d3"
+    }
+  ]
+}

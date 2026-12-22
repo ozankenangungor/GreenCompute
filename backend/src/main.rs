@@ -7,7 +7,7 @@ use axum::{
 };
 use greencompute::{
     carbon::{self, Profile},
-    experiment,
+    experiment, forecast_ml,
     scheduler::{self, Task},
 };
 use serde::{Deserialize, Serialize};
@@ -180,6 +180,27 @@ async fn compare(Json(input): Json<CompareInput>) -> Result<Json<CompareOutput>,
         tasks: input.tasks,
     }))
 }
+async fn ml_forecast() -> Result<Json<serde_json::Value>, AppError> {
+    let mut archive = forecast_ml::archive().map_err(internal)?;
+    let scheduling: serde_json::Value = serde_json::from_str(include_str!(
+        "../../experiments/forecast/scheduling_results.json"
+    ))
+    .map_err(internal)?;
+    if scheduling["data_manifest_sha256"] != archive["data_manifest_sha256"] {
+        return Err(internal("Forecast and scheduler archives do not match"));
+    }
+    archive
+        .as_object_mut()
+        .ok_or_else(|| internal("Invalid ML archive"))?
+        .remove("validation_days");
+    archive["scheduling"] = serde_json::json!({
+        "description": scheduling["description"],
+        "scenario_count": scheduling["scenario_count"],
+        "run_count": scheduling["run_count"],
+        "summaries": scheduling["summaries"],
+    });
+    Ok(Json(archive))
+}
 async fn run_experiment() -> Result<Json<experiment::Experiment>, AppError> {
     Ok(Json(experiment::run().map_err(internal)?))
 }
@@ -211,6 +232,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/demo/reset", post(reset_tasks))
         .route("/api/profiles", get(profiles))
         .route("/api/forecast", get(forecast))
+        .route("/api/ml-forecast", get(ml_forecast))
         .route("/api/compare", post(compare))
         .route("/api/experiments", get(run_experiment))
         .fallback_service(ServeDir::new(root.join("frontend/dist")))

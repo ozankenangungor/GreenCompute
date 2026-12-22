@@ -9,3 +9,10 @@ describe('task model',()=>{
  it('preserves next day midnight',()=>expect(boundary('2026-11-15T00:00:00+00:00',48)).toBe('11-16 00:00 UTC'));
  it('formats times with horizon offset',()=>expect(time('2026-11-15T08:30:00+00:00',3)).toBe('10:00'));
 });
+import {forecastProfile,profileKey,isArchivedForecast,profileDescription} from './model';
+const replayDay={date:'2026-11-01',actual:Array(48).fill(300),daily_naive:Array(48).fill(200),weekly_naive:Array(48).fill(220),ml:Array(48).fill(100)};
+describe('archived forecast model',()=>{
+ it('uses only selected prediction, not actual values',()=>{const p=forecastProfile(replayDay,'ml');expect(p.intensities).toEqual(Array(48).fill(100));expect(isArchivedForecast(p)).toBe(true);expect(profileDescription(p)).toContain('not live');});
+ it('keeps archived prediction distinct from historical actual for same UTC date',()=>{const p=forecastProfile(replayDay,'daily_naive');expect(profileKey(p)).not.toBe(profileKey({...p,kind:'historical_actual_estimate'}));});
+ it('rejects incomplete and invalid intensity arrays',()=>{expect(()=>forecastProfile({...replayDay,ml:[1]},'ml')).toThrow();expect(()=>forecastProfile({...replayDay,ml:Array(48).fill(-1)},'ml')).toThrow();});
+});

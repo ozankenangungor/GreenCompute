@@ -17,3 +17,23 @@ export function validateTask(t:TaskInput):string|null{
  if(!Number.isInteger(t.power_w)||t.power_w<1||t.power_w>5000)return 'Power must be a whole number between 1 and 5000 W.';
  return null;
 }
+
+export type ForecastMethod = 'daily_naive' | 'weekly_naive' | 'ml';
+export type ForecastDay = {date:string;actual:number[];daily_naive:number[];weekly_naive:number[];ml:number[]};
+export type ForecastMetrics = {mae:number;rmse:number;mae_0_6h:number;mae_6_12h:number;mae_12_18h:number;mae_18_24h:number;observations:number};
+export type ForecastSummary = {period:string;load_pct:number|null;policy:string;trials:number;total_emissions_g:number;total_energy_kwh:number;mean_wait_minutes:number;deadline_misses:number;reduction_vs_edf_pct:number;improved:number;tied:number;worsened:number};
+export type ForecastReport = {model:string;data_observations:number;description:string;source:string;splits:{test_start:string;test_end_exclusive:string};test_metrics:Record<ForecastMethod,ForecastMetrics>;validation_metrics:Record<ForecastMethod,ForecastMetrics>;test_days:ForecastDay[];scheduling:{scenario_count:number;run_count:number;description:string;summaries:ForecastSummary[]}};
+export const forecastNames:Record<ForecastMethod,string>={daily_naive:'Daily seasonal naive',weekly_naive:'Weekly seasonal naive',ml:'ML · gradient boosting'};
+export const policyNames:Record<string,string>={fifo:'FIFO',edf:'EDF',ca_daily_naive:'CA · daily naive',ca_weekly_naive:'CA · weekly naive',ca_ml:'CA · ML',ca_oracle:'CA · hindsight'};
+export function forecastProfile(day:ForecastDay,method:ForecastMethod):Profile{
+ const values=day[method];
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day.date)||values.length!==48||values.some(v=>!Number.isInteger(v)||v<0||v>5000))throw new Error('Invalid archived forecast profile.');
+ return {label:day.date+' · '+forecastNames[method]+' replay',start_utc:day.date+'T00:00:00+00:00',kind:'archived_'+method+'_forecast',source:'GreenCompute offline forecast replay · NESO GB national estimates · CC BY 4.0',intensities:[...values],retrieved_at:null};
+}
+export const isArchivedForecast=(p:Profile|null)=>p?.kind.startsWith('archived_')===true;
+export const profileKey=(p:Profile)=>p.kind==='forecast'?'forecast':p.kind+'|'+p.start_utc;
+export function profileDescription(p:Profile|null){
+ if(p?.kind==='forecast')return 'External NESO forecast · next 24 hours';
+ if(isArchivedForecast(p))return 'Archived forecast replay · not live';
+ return 'Historical actual estimate · Great Britain';
+}

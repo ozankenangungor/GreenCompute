@@ -67,3 +67,25 @@ The archived experiment covers 30 historical days, three utilization levels and 
 Advisor: Dr. Mesut Ünlü.
 
 The repository contains the GP1 prototype and [SRS](docs/GreenCompute_SENG491_Team47_SRS.pdf) for advisor review. The project plan and next-phase work are in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
+
+## AI forecasting extension (GP1)
+
+The experimental forecast module learns from historical carbon-intensity estimates and predicts the 48 half-hour slots of the next day. The dashboard replays saved forecasts, so it works offline without a Python service. It is not a live forecasting service.
+
+- [Method, requirements and results](docs/AI_FORECAST_GP1.md)
+- [Dataset and attribution](data/forecast/README.md)
+- [Forecast and scheduling experiment](experiments/forecast/)
+
+Run the independent checks from the repository root:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r forecast/requirements.txt
+.venv/bin/python tests/test_forecast_model.py
+.venv/bin/python forecast/train.py --out /tmp/greencompute-reproduced.json
+.venv/bin/python tests/compare_model_reproduction.py /tmp/greencompute-reproduced.json
+(cd backend && cargo run --locked --bin forecast_benchmark > /tmp/greencompute-forecast-scheduling.json)
+python3 tests/verify_forecast.py --scheduling /tmp/greencompute-forecast-scheduling.json
+```
+
+On the held-out replay (1 November–11 December 2026), ML reduced the scheduler's aggregate estimated CO₂e by 1.12% against EDF, with zero deadline misses. The daily persistence forecast had lower overall MAE than ML. These are retrospective estimates, not measured emissions or guaranteed savings. The submitted GP1 SRS remains unchanged; the extension is documented separately for advisor review.

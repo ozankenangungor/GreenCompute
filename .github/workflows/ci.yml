@@ -32,3 +32,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: python3 tests/verify_benchmark.py
+  forecast-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r forecast/requirements.txt
+      - run: python tests/test_forecast_model.py
+      - run: python forecast/train.py --out /tmp/greencompute-reproduced.json
+      - run: python tests/compare_model_reproduction.py /tmp/greencompute-reproduced.json
+      - run: python tests/verify_forecast.py
+      - uses: dtolnay/rust-toolchain@stable
+      - run: (cd backend && cargo run --locked --bin forecast_benchmark > /tmp/greencompute-forecast-scheduling.json)
+      - run: python tests/verify_forecast.py --scheduling /tmp/greencompute-forecast-scheduling.json
