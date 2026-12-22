@@ -16,3 +16,17 @@ describe('archived forecast model',()=>{
  it('keeps archived prediction distinct from historical actual for same UTC date',()=>{const p=forecastProfile(replayDay,'daily_naive');expect(profileKey(p)).not.toBe(profileKey({...p,kind:'historical_actual_estimate'}));});
  it('rejects incomplete and invalid intensity arrays',()=>{expect(()=>forecastProfile({...replayDay,ml:[1]},'ml')).toThrow();expect(()=>forecastProfile({...replayDay,ml:Array(48).fill(-1)},'ml')).toThrow();});
 });
+
+import {profileRegion,profileUnit,emissionsUnit} from './model';
+describe('regional profile metadata',()=>{
+ it('preserves archived GB defaults and avoids merging profiles from different grids',()=>{
+  const gb=forecastProfile(replayDay,'ml');
+  const tr={...gb,region:'TR' as const,unit:'gCO₂eq/kWh',data_resolution_minutes:60};
+  expect(profileRegion(gb)).toBe('GB');
+  expect(profileUnit(gb)).toBe('gCO₂/kWh');
+  expect(profileUnit(tr)).toBe('gCO₂eq/kWh');
+  expect(emissionsUnit(tr)).toBe('CO₂eq');
+  expect(profileDescription(tr)).toContain('Türkiye');
+  expect(profileKey(gb)).not.toBe(profileKey(tr));
+ });
+});

@@ -8,8 +8,28 @@ pub const HISTORICAL_URL: &str =
 pub const SOURCE: &str = "NESO Carbon Intensity API, Great Britain national, CC BY 4.0";
 const RAW: &str = include_str!("../../data/historical/neso-gb-2026-11.json");
 
+pub const GB: &str = "GB";
+pub const TR: &str = "TR";
+pub const GB_UNIT: &str = "gCO₂/kWh";
+pub const TR_UNIT: &str = "gCO₂eq/kWh";
+fn default_region() -> String {
+    GB.into()
+}
+fn default_unit() -> String {
+    GB_UNIT.into()
+}
+fn default_resolution() -> u32 {
+    30
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Profile {
+    #[serde(default = "default_region")]
+    pub region: String,
+    #[serde(default = "default_unit")]
+    pub unit: String,
+    #[serde(default = "default_resolution")]
+    pub data_resolution_minutes: u32,
     pub label: String,
     pub start_utc: String,
     pub kind: String,
@@ -116,6 +136,9 @@ fn profile_from_records(
         })
         .collect::<Result<Vec<u32>, String>>()?;
     Ok(Profile {
+        region: GB.into(),
+        unit: GB_UNIT.into(),
+        data_resolution_minutes: 30,
         label,
         start_utc: start.to_rfc3339(),
         kind: if forecast {

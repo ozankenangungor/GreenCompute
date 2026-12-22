@@ -12,6 +12,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked --all-targets
+      - name: Verify regional and archive API contracts (offline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cargo build --locked --bin greencompute
+          env -u ELECTRICITY_MAPS_API_KEY DATABASE_URL="sqlite://$work/test.db" GREENCOMPUTE_ADDR=127.0.0.1:3097 ./target/debug/greencompute > "$work/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do curl -fsS http://127.0.0.1:3097/api/health >/dev/null 2>&1 && break; sleep .2; done
+          python3 ../tests/region_api_smoke.py http://127.0.0.1:3097
+          python3 ../tests/forecast_api_smoke.py http://127.0.0.1:3097
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -41,9 +53,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r forecast/requirements.txt
       - run: python tests/test_forecast_model.py
+      - run: python tests/test_turkey_experiment.py
       - run: python forecast/train.py --out /tmp/greencompute-reproduced.json
       - run: python tests/compare_model_reproduction.py /tmp/greencompute-reproduced.json
       - run: python tests/verify_forecast.py
       - uses: dtolnay/rust-toolchain@stable
       - run: (cd backend && cargo run --locked --bin forecast_benchmark > /tmp/greencompute-forecast-scheduling.json)
       - run: python tests/verify_forecast.py --scheduling /tmp/greencompute-forecast-scheduling.json
+      - run: python tests/turkey_pipeline_fixture.py backend/target/debug/forecast_benchmark

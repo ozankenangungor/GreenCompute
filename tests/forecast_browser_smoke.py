@@ -24,7 +24,7 @@ with sync_playwright() as p:
     page.get_by_text("Archived forecast replay · not live").wait_for()
     page.get_by_role("button",name="Run comparison").click()
     page.get_by_role("heading",name="Algorithm comparison").wait_for()
-    assert page.get_by_role("combobox",name="Carbon data day").input_value().startswith("archived_ml_forecast|")
+    assert page.get_by_role("combobox",name="Carbon data day").input_value().startswith("GB|archived_ml_forecast|")
     page.screenshot(path=str(out/"ai-scheduler.png"),full_page=True)
     page.get_by_role("button",name="AI Forecast",exact=True).click()
     page.set_viewport_size({"width":390,"height":844})

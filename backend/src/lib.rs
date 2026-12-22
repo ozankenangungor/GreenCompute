@@ -3,3 +3,5 @@ pub mod carbon;
 pub mod experiment;
 pub mod forecast_ml;
 pub mod scheduler;
+
+pub mod electricity_maps;

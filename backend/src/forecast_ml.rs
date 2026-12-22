@@ -23,6 +23,44 @@ pub fn archive() -> Result<Value, String> {
     Ok(report)
 }
 
+/// Local-only Türkiye archive: never bundled or embedded; generated after authenticated data access.
+pub fn turkey_archive() -> Result<Value, String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../experiments/private/turkey_forecast.json");
+    load_turkey_archive(&path)
+}
+
+pub fn load_turkey_archive(path: &std::path::Path) -> Result<Value, String> {
+    let raw=std::fs::read(path).map_err(|_| "Türkiye experiment not available. Acquire academic data and run the local training script first.".to_string())?;
+    let report: Value = serde_json::from_slice(&raw)
+        .map_err(|_| "Invalid private Türkiye forecast archive.".to_string())?;
+    validate_turkey(&report)?;
+    Ok(report)
+}
+
+fn validate_turkey(report: &Value) -> Result<(), String> {
+    if report["schema_version"] != 1
+        || report["region"] != "TR"
+        || report["unit"] != "gCO₂eq/kWh"
+        || report["data_resolution_minutes"] != 60
+        || report["model"] != "HistGradientBoostingRegressor"
+        || !report["data_manifest_sha256"]
+            .as_str()
+            .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("Invalid Türkiye forecast archive metadata.".into());
+    }
+    let ds = days(report)?;
+    for day in ds {
+        for vector in [&day.actual, &day.daily_naive, &day.weekly_naive, &day.ml] {
+            if vector.chunks_exact(2).any(|v| v[0] != v[1]) {
+                return Err("Hourly archive must not invent within-hour observations.".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn days(report: &Value) -> Result<Vec<ForecastDay>, String> {
     let ds: Vec<ForecastDay> =
         serde_json::from_value(report["test_days"].clone()).map_err(|e| e.to_string())?;

@@ -42,7 +42,7 @@ struct Summary {
     total_energy_kwh: f64,
     mean_wait_minutes: f64,
     deadline_misses: usize,
-    reduction_vs_edf_pct: f64,
+    reduction_vs_edf_pct: Option<f64>,
     improved: usize,
     tied: usize,
     worsened: usize,
@@ -105,6 +105,9 @@ fn summarize(trials: &[Trial]) -> Vec<Summary> {
                 .filter(eligible)
                 .filter(|t| t.policy == "edf")
                 .collect();
+            if base.is_empty() {
+                continue;
+            }
             let base_total: f64 = base.iter().map(|t| t.metrics.emissions_g).sum();
             for policy in POLICIES {
                 let rs: Vec<_> = trials
@@ -137,7 +140,11 @@ fn summarize(trials: &[Trial]) -> Vec<Summary> {
                     mean_wait_minutes: rs.iter().map(|t| t.metrics.mean_wait_minutes).sum::<f64>()
                         / n as f64,
                     deadline_misses: rs.iter().map(|t| t.metrics.deadline_misses).sum(),
-                    reduction_vs_edf_pct: 100. * (base_total - e) / base_total,
+                    reduction_vs_edf_pct: if base_total > 0. {
+                        Some(100. * (base_total - e) / base_total)
+                    } else {
+                        None
+                    },
                     improved,
                     tied,
                     worsened,
@@ -147,8 +154,7 @@ fn summarize(trials: &[Trial]) -> Vec<Summary> {
     }
     out
 }
-fn run() -> Result<serde_json::Value, String> {
-    let report = forecast_ml::archive()?;
+fn run(report: serde_json::Value, turkey: bool) -> Result<serde_json::Value, String> {
     let days = forecast_ml::days(&report)?;
     let mut trials = vec![];
     for day in &days {
@@ -189,14 +195,55 @@ fn run() -> Result<serde_json::Value, String> {
     let summaries = summarize(&trials);
     Ok(
         serde_json::json!({"schema_version":1,"data_manifest_sha256":report["data_manifest_sha256"],
-        "description":"Retrospective evaluation against later NESO actual estimates; oracle has complete hindsight and is a comparator, not globally optimal. Synthetic jobs; not measured physical emissions.",
+        "description":if turkey {"Retrospective Türkiye evaluation against later hourly Electricity Maps actual estimates held over two scheduler slots; hindsight is not globally optimal. Synthetic jobs; not measured physical emissions."} else {"Retrospective evaluation against later NESO actual estimates; oracle has complete hindsight and is a comparator, not globally optimal. Synthetic jobs; not measured physical emissions."},
         "scenario_count":trials.len()/POLICIES.len(),"run_count":trials.len(),"summaries":summaries,"trials":trials}),
     )
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let turkey = match args.as_slice() {
+        [] => false,
+        [a] if a == "--turkey" => true,
+        [a, _] if a == "--turkey" => true,
+        _ => return Err("Usage: forecast_benchmark [--turkey [archive-path]]".into()),
+    };
+    let report = if turkey {
+        if let Some(path) = args.get(1) {
+            forecast_ml::load_turkey_archive(std::path::Path::new(path))
+                .map_err(std::io::Error::other)?
+        } else {
+            forecast_ml::turkey_archive().map_err(std::io::Error::other)?
+        }
+    } else {
+        forecast_ml::archive().map_err(std::io::Error::other)?
+    };
     println!(
         "{}",
-        serde_json::to_string(&run().map_err(std::io::Error::other)?)?
+        serde_json::to_string(&run(report, turkey).map_err(std::io::Error::other)?)?
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn hourly_synthetic_report_reuses_scheduler_without_fake_half_hour_variation() {
+        let actual: Vec<u32> = (0..24).flat_map(|i| [150 + i * 9, 150 + i * 9]).collect();
+        let predicted: Vec<u32> = (0..24).flat_map(|i| [365 - i * 9, 365 - i * 9]).collect();
+        let report = serde_json::json!({
+            "splits": {"test_start":"2026-11-01","test_end_exclusive":"2026-11-02"},
+            "data_manifest_sha256":"synthetic fixture only",
+            "test_days":[{"date":"2026-11-01","actual":actual,
+                "daily_naive":predicted,"weekly_naive":predicted,"ml":predicted}]
+        });
+        let result = run(report, true).unwrap();
+        assert_eq!(result["scenario_count"], 9);
+        assert_eq!(result["run_count"], 54);
+        for row in result["trials"].as_array().unwrap() {
+            if row["policy"] != "fifo" {
+                assert_eq!(row["metrics"]["deadline_misses"], 0);
+            }
+        }
+    }
 }

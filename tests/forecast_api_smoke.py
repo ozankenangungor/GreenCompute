@@ -9,7 +9,7 @@ report=api("/ml-forecast")
 assert len(report["test_days"])==41 and report["scheduling"]["scenario_count"]==369 and report["scheduling"]["run_count"]==2214
 assert "trials" not in report["scheduling"] and "validation_days" not in report
 day=report["test_days"][0]
-profile={"label":"Smoke ML profile","start_utc":day["date"]+"T00:00:00+00:00","kind":"archived_ml_forecast","source":"GP1 archived forecast","intensities":day["ml"],"retrieved_at":None}
+profile={"region":"GB","unit":"gCO₂/kWh","data_resolution_minutes":30,"label":"Smoke ML profile","start_utc":day["date"]+"T00:00:00+00:00","kind":"archived_ml_forecast","source":"GP1 archived forecast","intensities":day["ml"],"retrieved_at":None}
 task={"id":"smoke","name":"Deferred batch","duration_slots":2,"deadline_slot":48,"power_w":100}
 r=api("/compare",{"tasks":[task],"profile":profile})
 assert r["profile"]==profile and len(r["comparison"]["plans"])==3

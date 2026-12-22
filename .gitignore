@@ -17,3 +17,7 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+# Licensed academic data: never commit or redistribute.
+/data/private/
+/experiments/private/

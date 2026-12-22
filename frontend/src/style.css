@@ -9,3 +9,6 @@
 .forecast-pair{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%;min-width:0;z-index:1}
 .forecast-pair i{display:block;width:50%;min-height:1px;border-radius:1px 1px 0 0}
 .forecast-chart .bars{gap:1px}
+
+/* Region controls stay aligned at desktop size and wrap on small screens. */
+.region-source{align-items:flex-start;gap:16px}.region-controls{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end}.region-controls label{display:grid;gap:5px;font-size:12px;color:var(--muted,#506359);font-weight:600}.region-controls label select,.region-controls label input{width:100%;min-width:145px;max-width:100%}.provider-status{max-width:390px;font-size:12px!important;margin-top:6px!important}.region-controls button{white-space:nowrap}@media(max-width:860px){.region-source{flex-direction:column;align-items:stretch}.region-controls{justify-content:flex-start}.region-controls label{flex:1 1 170px;min-width:0}}

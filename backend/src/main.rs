@@ -7,7 +7,7 @@ use axum::{
 };
 use greencompute::{
     carbon::{self, Profile},
-    experiment, forecast_ml,
+    electricity_maps, experiment, forecast_ml,
     scheduler::{self, Task},
 };
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ struct AppState {
     db: SqlitePool,
     profiles: Vec<Profile>,
     client: reqwest::Client,
+    maps_client: reqwest::Client,
 }
 #[derive(Debug)]
 struct AppError(StatusCode, String);
@@ -161,6 +162,59 @@ async fn profiles(State(s): State<AppState>) -> Json<Vec<Profile>> {
 async fn forecast(State(s): State<AppState>) -> Result<Json<Profile>, AppError> {
     Ok(Json(carbon::forecast(&s.client).await.map_err(upstream)?))
 }
+fn maps_error(e: electricity_maps::Error) -> AppError {
+    match e {
+        electricity_maps::Error::NotConfigured => AppError(StatusCode::SERVICE_UNAVAILABLE,
+            "Türkiye data is not configured. Set ELECTRICITY_MAPS_API_KEY on the backend and restart.".into()),
+        electricity_maps::Error::Invalid(msg) => bad(msg),
+        electricity_maps::Error::Unavailable(msg) => AppError(StatusCode::BAD_GATEWAY,
+            format!("Türkiye / Electricity Maps: {msg}")),
+    }
+}
+async fn regions() -> Json<serde_json::Value> {
+    Json(serde_json::json!([
+        {"id":"GB","name":"Great Britain","provider":"NESO","configured":true},
+        {"id":"TR","name":"Türkiye","provider":"Electricity Maps","configured":electricity_maps::configured()}
+    ]))
+}
+async fn region_historical(
+    State(s): State<AppState>,
+    Path((region, day)): Path<(String, String)>,
+) -> Result<Json<Profile>, AppError> {
+    let date = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+        .map_err(|_| bad("Enter a valid YYYY-MM-DD UTC date.".into()))?;
+    match region.as_str() {
+        "TR" => Ok(Json(
+            electricity_maps::historical(&s.maps_client, date)
+                .await
+                .map_err(maps_error)?,
+        )),
+        "GB" => s
+            .profiles
+            .into_iter()
+            .find(|p| p.start_utc.starts_with(&day))
+            .map(Json)
+            .ok_or(AppError(
+                StatusCode::NOT_FOUND,
+                "GB day is not in the bundled November 2026 archive.".into(),
+            )),
+        _ => Err(bad("Unknown region.".into())),
+    }
+}
+async fn region_forecast(
+    State(s): State<AppState>,
+    Path(region): Path<String>,
+) -> Result<Json<Profile>, AppError> {
+    match region.as_str() {
+        "TR" => Ok(Json(
+            electricity_maps::forecast(&s.maps_client)
+                .await
+                .map_err(maps_error)?,
+        )),
+        "GB" => Ok(Json(carbon::forecast(&s.client).await.map_err(upstream)?)),
+        _ => Err(bad("Unknown region.".into())),
+    }
+}
 #[derive(Deserialize)]
 struct CompareInput {
     tasks: Vec<Task>,
@@ -173,6 +227,14 @@ struct CompareOutput {
     tasks: Vec<Task>,
 }
 async fn compare(Json(input): Json<CompareInput>) -> Result<Json<CompareOutput>, AppError> {
+    let p = &input.profile;
+    match p.region.as_str() {
+        "GB" if p.unit == carbon::GB_UNIT && p.data_resolution_minutes == 30 => {}
+        "TR" if p.unit == carbon::TR_UNIT
+            && p.data_resolution_minutes == 60
+            && p.intensities.chunks_exact(2).all(|v| v[0] == v[1]) => {}
+        _ => return Err(bad("Grid metadata or hourly profile is invalid.".into())),
+    }
     let result = scheduler::compare(&input.tasks, &input.profile.intensities).map_err(bad)?;
     Ok(Json(CompareOutput {
         profile: input.profile,
@@ -201,6 +263,39 @@ async fn ml_forecast() -> Result<Json<serde_json::Value>, AppError> {
     });
     Ok(Json(archive))
 }
+async fn turkey_ml_forecast() -> Result<Json<serde_json::Value>, AppError> {
+    // Private local prototype, not public redistribution. Never send the raw dataset or API token.
+    let mut archive = forecast_ml::turkey_archive().map_err(|_| AppError(StatusCode::SERVICE_UNAVAILABLE,
+        "Türkiye ML archive is not available. Obtain approved academic data and finish local training and evaluation first.".into()))?;
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../experiments/private/turkey_scheduling.json");
+    let raw = std::fs::read(path).map_err(|_| {
+        AppError(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Türkiye scheduling evaluation is not available.".into(),
+        )
+    })?;
+    let scheduling: serde_json::Value = serde_json::from_slice(&raw).map_err(internal)?;
+    let n = forecast_ml::days(&archive).map_err(internal)?.len();
+    if scheduling["data_manifest_sha256"] != archive["data_manifest_sha256"]
+        || scheduling["scenario_count"] != serde_json::json!(n * 9)
+        || scheduling["run_count"] != serde_json::json!(n * 54)
+        || !scheduling["summaries"].is_array()
+    {
+        return Err(internal(
+            "Private Türkiye forecast and scheduling archives do not match.",
+        ));
+    }
+    archive
+        .as_object_mut()
+        .ok_or_else(|| internal("Invalid Türkiye archive"))?
+        .remove("validation_days");
+    archive["scheduling"] = serde_json::json!({
+        "description":scheduling["description"],"scenario_count":scheduling["scenario_count"],
+        "run_count":scheduling["run_count"],"summaries":scheduling["summaries"]
+    });
+    Ok(Json(archive))
+}
 async fn run_experiment() -> Result<Json<experiment::Experiment>, AppError> {
     Ok(Json(experiment::run().map_err(internal)?))
 }
@@ -221,6 +316,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         client: reqwest::Client::builder()
             .timeout(Duration::from_secs(15))
             .build()?,
+        maps_client: reqwest::Client::builder()
+            .timeout(Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()?,
     };
     let app = Router::new()
         .route(
@@ -232,13 +331,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/demo/reset", post(reset_tasks))
         .route("/api/profiles", get(profiles))
         .route("/api/forecast", get(forecast))
+        .route("/api/regions", get(regions))
+        .route(
+            "/api/regions/{region}/historical/{day}",
+            get(region_historical),
+        )
+        .route("/api/regions/{region}/forecast", get(region_forecast))
         .route("/api/ml-forecast", get(ml_forecast))
+        .route("/api/regions/TR/ml-forecast", get(turkey_ml_forecast))
         .route("/api/compare", post(compare))
         .route("/api/experiments", get(run_experiment))
         .fallback_service(ServeDir::new(root.join("frontend/dist")))
         .with_state(state);
     let addr = std::env::var("GREENCOMPUTE_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
-    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    let address: std::net::SocketAddr = addr.parse()?;
+    if !address.ip().is_loopback()
+        && (electricity_maps::configured()
+            || root
+                .join("experiments/private/turkey_forecast.json")
+                .exists())
+    {
+        return Err("Private academic Türkiye data requires loopback-only server binding.".into());
+    }
+    let listener = tokio::net::TcpListener::bind(address).await?;
     println!("GreenCompute: http://{addr}");
     axum::serve(listener, app).await?;
     Ok(())

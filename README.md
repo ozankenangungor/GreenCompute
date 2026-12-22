@@ -89,3 +89,7 @@ python3 tests/verify_forecast.py --scheduling /tmp/greencompute-forecast-schedul
 ```
 
 On the held-out replay (1 November–11 December 2026), ML reduced the scheduler's aggregate estimated CO₂e by 1.12% against EDF, with zero deadline misses. The daily persistence forecast had lower overall MAE than ML. These are retrospective estimates, not measured emissions or guaranteed savings. The submitted GP1 SRS remains unchanged; the extension is documented separately for advisor review.
+
+## Optional Türkiye data and regional forecasting
+
+Great Britain remains the bundled, verified offline GP1 study. Türkiye requires approved Electricity Maps academic access. See [Regional data setup, experiment and license boundaries](docs/REGIONAL_DATA_GP1.md). No Turkish measurements or model results are bundled.
